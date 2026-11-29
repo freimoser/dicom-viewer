@@ -4,7 +4,7 @@ import json, os, html
 BASE = "https://freimoser.github.io/dicom-viewer/"
 P = "/dicom-viewer/"
 LASTMOD = "2026-10-17"
-LASTMOD_BY = {p: "2026-10-29" for p in ["", "dicom-in-jpg/", "dicom-viewer-mac/", "laborbefund-ldt-verstehen/", "ldt-bdt-gdt-dateien-oeffnen/", "medizinische-datenformate/", "mrt-bilder-verstehen/", "radiologie-cd-oeffnen/"]}
+LASTMOD_BY = {p: "2026-10-29" for p in ["", "dicom-in-jpg/", "dicom-viewer-mac/", "medizinische-datenformate/", "mrt-bilder-verstehen/", "radiologie-cd-oeffnen/"]}
 GA_ID = ""  # GA4 Mess-ID, z. B. "G-XXXXXXX". Leer = kein Analytics, kein Banner.
 LINKEDIN = "https://www.linkedin.com/in/thomas-freimoser/"
 MDR = "Nur zur Ansicht, nicht zur Diagnose. Kein Medizinprodukt."
@@ -24,7 +24,7 @@ document.getElementById("ccYes").onclick=function(){{localStorage.setItem(K,"yes
 document.getElementById("ccNo").onclick=function(){{localStorage.setItem(K,"no");b.hidden=true;}};
 window.dvConsentReset=function(){{localStorage.removeItem(K);b.hidden=false;}};}})();</script>'''
 
-CROSS = '''<aside class="xlink"><h2>Auch für Praxis-Dateien: LDT, BDT und GDT</h2><p>Laborbefunde, Praxisdaten-Exporte und Gerätedaten liegen nicht als DICOM vor, sondern in den xDT-Formaten der KBV. Dafür gibt es zwei passende kostenlose Viewer – ebenfalls ohne Upload:</p><div class="btns"><a class="btn pri" href="https://freimoser.github.io/ldt-bdt-viewer/">LDT &amp; BDT Viewer öffnen →</a><a class="btn pri" href="https://freimoser.github.io/gdt-viewer/">GDT Viewer öffnen →</a><a class="btn" href="https://freimoser.github.io/pdf-schwaerzen/">PDF schwärzen (Befund, Arztbrief) →</a></div><p class="small">Hintergrund: <a href="/dicom-viewer/ldt-bdt-gdt-dateien-oeffnen/">LDT, BDT und GDT öffnen</a> · <a href="/dicom-viewer/laborbefund-ldt-verstehen/">Laborbefunde (LDT) verstehen</a> · <a href="/dicom-viewer/medizinische-datenformate/">DICOM, LDT, BDT, GDT im Vergleich</a></p></aside>'''
+CROSS = '''<aside class="xlink"><h2>Auch für Praxis-Dateien: LDT, BDT und GDT</h2><p>Laborbefunde, Praxisdaten-Exporte und Gerätedaten liegen nicht als DICOM vor, sondern in den xDT-Formaten der KBV. Dafür gibt es zwei passende kostenlose Viewer – ebenfalls ohne Upload:</p><div class="btns"><a class="btn pri" href="https://freimoser.github.io/ldt-bdt-viewer/">LDT &amp; BDT Viewer öffnen →</a><a class="btn pri" href="https://freimoser.github.io/gdt-viewer/">GDT Viewer öffnen →</a><a class="btn" href="https://freimoser.github.io/pdf-schwaerzen/">PDF schwärzen (Befund, Arztbrief) →</a></div><p class="small">Hintergrund: <a href="https://freimoser.github.io/ldt-bdt-viewer/xdt-gdt-ldt-bdt/">LDT, BDT und GDT im Überblick</a> · <a href="https://freimoser.github.io/ldt-bdt-viewer/ldt-datei-beispiel/">Laborbefund (LDT) Zeile für Zeile</a> · <a href="/dicom-viewer/medizinische-datenformate/">DICOM, LDT, BDT, GDT im Vergleich</a></p></aside>'''
 
 ABOUT = f'''<section class="about"><div class="wrap"><img src="/dicom-viewer/favicon.svg" alt="" width="44" height="44"><div><h2>Über den Entwickler</h2><p><strong>Thomas Freimoser</strong> entwickelt kostenlose, datensparsame Web-Tools für Praxen, Labore und Patientinnen und Patienten – alles läuft im Browser, nichts wird hochgeladen. München / Remote.</p><div class="btns"><a class="btn" href="https://freimoser.de/"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg> freimoser.de</a><a class="btn" href="{LINKEDIN}" rel="noopener" target="_blank"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg> LinkedIn</a><a class="btn" href="https://freimoser.de/projekte/"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg> Alle Projekte</a></div></div></div></section>'''
 
@@ -335,6 +335,19 @@ PAGES.append(("mrt-bilder-verstehen/", page("mrt-bilder-verstehen/", "MRT-Bilder
 
 exec(open('articles.py', encoding='utf-8').read())
 
+# Zwei frühere Artikel zu LDT, BDT und GDT sind in den LDT & BDT Viewer umgezogen, der die Formate ausführlicher und mit Quellen erklärt.
+# Sofortige Meta-Weiterleitung: Google wertet sie als dauerhafte Weiterleitung (Search Central, „Weiterleitungen und die Google Suche“, abgerufen 29.11.2026).
+# Ohne diese Bündelung konkurrierten Seiten derselben Website (freimoser.github.io) um dieselben Suchanfragen.
+UMGEZOGEN = {"ldt-bdt-gdt-dateien-oeffnen/": "https://freimoser.github.io/ldt-bdt-viewer/xdt-gdt-ldt-bdt/", "laborbefund-ldt-verstehen/": "https://freimoser.github.io/ldt-bdt-viewer/ldt-datei-beispiel/"}
+PAGES = [(p, c) for p, c in PAGES if p not in UMGEZOGEN]
+for path, ziel in UMGEZOGEN.items():
+    os.makedirs(path, exist_ok=True)
+    open(os.path.join(path, "index.html"), "w").write(f'''<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Umgezogen: LDT & BDT Viewer</title>
+<meta http-equiv="refresh" content="0; url={ziel}"><link rel="canonical" href="{ziel}"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body><p>Diese Seite ist umgezogen: <a href="{ziel}">{ziel}</a></p></body></html>
+''')
+
 for path, content in PAGES:
     os.makedirs(path or ".", exist_ok=True)
     open(os.path.join(path, "index.html") if path else "index.html", "w").write(content)
@@ -362,8 +375,6 @@ Unterstützte Transfer-Syntaxen: Implicit/Explicit VR Little Endian, Explicit VR
 - [DICOM Viewer für Mac]({BASE}dicom-viewer-mac/)
 - [DICOM am iPhone öffnen]({BASE}dicom-iphone/)
 - [MRT-Bilder verstehen]({BASE}mrt-bilder-verstehen/): T1, T2, FLAIR, Schnittebenen für Laien
-- [LDT, BDT und GDT öffnen]({BASE}ldt-bdt-gdt-dateien-oeffnen/)
-- [Laborbefunde (LDT) verstehen]({BASE}laborbefund-ldt-verstehen/)
 - [Medizinische Datenformate: DICOM, LDT, BDT, GDT, HL7 v2, HL7 CDA und FHIR im Vergleich]({BASE}medizinische-datenformate/)
 - [Datenschutz]({BASE}datenschutz/)
 
