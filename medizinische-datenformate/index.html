@@ -1,7 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-viewer="dicom">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Medizinische Datenformate: DICOM, LDT, BDT, GDT erklärt</title>
 <meta name="description" content="DICOM, LDT, BDT, GDT, HL7 v2, CDA und FHIR verständlich erklärt: Wofür jedes Format da ist, wo Fehler entstehen und welche Viewer helfen.">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -12,29 +14,64 @@
 <meta property="og:title" content="Medizinische Datenformate: DICOM, LDT, BDT, GDT erklärt"><meta property="og:description" content="DICOM, LDT, BDT, GDT, HL7 v2, CDA und FHIR verständlich erklärt: Wofür jedes Format da ist, wo Fehler entstehen und welche Viewer helfen.">
 <meta property="og:url" content="https://freimoser.github.io/dicom-viewer/medizinische-datenformate/"><meta property="og:image" content="https://freimoser.github.io/dicom-viewer/icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#0b1117">
+<meta name="theme-color" content="#0f1419">
 <link rel="icon" href="/dicom-viewer/favicon.svg" type="image/svg+xml"><link rel="icon" href="/dicom-viewer/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/dicom-viewer/apple-touch-icon.png">
-<link rel="stylesheet" href="/dicom-viewer/styles.css">
+<link rel="stylesheet" href="/dicom-viewer/familie/familie.css?v=896732fd">
+<link rel="stylesheet" href="/dicom-viewer/styles.css?v=39c4803e">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Ist DICOM auch ein xDT-Format?", "acceptedAnswer": {"@type": "Answer", "text": "Nein. DICOM ist ein internationaler Bildstandard mit binärem Dateiformat und eigenem Netzwerkprotokoll. xDT sind deutsche, textbasierte Austauschformate."}}, {"@type": "Question", "name": "Welches Format nutzt das Labor?", "acceptedAnswer": {"@type": "Answer", "text": "Für Laboraufträge und Laborbefunde dient das xDT-Format LDT."}}, {"@type": "Question", "name": "Kann ich alle Formate mit einem Programm öffnen?", "acceptedAnswer": {"@type": "Answer", "text": "Dafür gibt es spezialisierte Viewer: den DICOM Viewer für Bilder, den LDT & BDT Viewer und den GDT Viewer. Alle laufen kostenlos im Browser."}}, {"@type": "Question", "name": "Sind LDT, BDT und GDT veraltet?", "acceptedAnswer": {"@type": "Answer", "text": "Diese Seite bewertet das nicht. Die xDT-Formate sind textbasierte Zeilenformate; FHIR beschreibt Daten dagegen als Ressourcen in JSON oder XML. Welches Format gebraucht wird, legt die jeweilige Schnittstelle fest."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Medizinische Datenformate in der Praxis: DICOM, LDT, BDT, GDT", "description": "DICOM, LDT, BDT, GDT, HL7 v2, CDA und FHIR verständlich erklärt: Wofür jedes Format da ist, wo Fehler entstehen und welche Viewer helfen.", "inLanguage": "de-DE", "dateModified": "2026-10-29", "mainEntityOfPage": "https://freimoser.github.io/dicom-viewer/medizinische-datenformate/", "author": {"@type": "Person", "name": "Thomas Freimoser", "url": "https://freimoser.de/", "sameAs": ["https://www.linkedin.com/in/thomas-freimoser/"]}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DICOM Viewer", "item": "https://freimoser.github.io/dicom-viewer/"}, {"@type": "ListItem", "position": 2, "name": "Medizinische Datenformate in der Praxis: DICOM, LDT, BDT, GDT", "item": "https://freimoser.github.io/dicom-viewer/medizinische-datenformate/"}]}</script>
 <meta name="author" content="Thomas Freimoser">
 </head>
 <body>
-<header class="top"><div class="wrap"><a class="brand" href="/dicom-viewer/"><img src="/dicom-viewer/favicon.svg" alt="" width="28" height="28">DICOM Viewer</a><button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Menü öffnen"><span></span></button><nav class="main" id="mainNav" aria-label="Hauptmenü"><a href="/dicom-viewer/">Viewer</a><a href="/dicom-viewer/#beispiele">Beispieldateien</a><a href="/dicom-viewer/radiologie-cd-oeffnen/">Radiologie-CD öffnen</a><a href="/dicom-viewer/dicom-in-jpg/">DICOM in JPG</a><a href="/dicom-viewer/dicom-viewer-mac/">Mac</a><a href="/dicom-viewer/dicom-iphone/">iPhone</a><a href="/dicom-viewer/mrt-bilder-verstehen/">MRT verstehen</a><a href="/dicom-viewer/medizinische-datenformate/" aria-current="page">Datenformate</a></nav></div></header><script>(function(){var b=document.getElementById("menuBtn"),n=document.getElementById("mainNav");if(!b)return;function s(o){n.classList.toggle("open",o);b.setAttribute("aria-expanded",o?"true":"false");b.setAttribute("aria-label",o?"Menü schließen":"Menü öffnen")}b.onclick=function(e){e.stopPropagation();s(!n.classList.contains("open"))};n.addEventListener("click",function(e){if(e.target.closest("a"))s(false)});document.addEventListener("click",function(e){if(n.classList.contains("open")&&!n.contains(e.target))s(false)});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&n.classList.contains("open")){s(false);b.focus()}})})();</script>
-<main class="wrap">
-<div class="mdr" role="note">⚠️ Nur zur Ansicht, nicht zur Diagnose. Kein Medizinprodukt. Ihre Dateien bleiben auf Ihrem Gerät – es gibt keinen Upload.</div>
+<a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
+<div class="family-bar">
+<nav class="family-bar-inner" aria-label="Viewer-Familie">
+<span class="family-label">Medizinische Dateien im Browser öffnen</span>
+<ul class="family-switch">
+<li><a href="https://freimoser.github.io/gdt-viewer/">GDT</a></li>
+<li><a href="https://freimoser.github.io/ldt-bdt-viewer/">LDT &amp; BDT</a></li>
+<li><a href="https://freimoser.github.io/dicom-viewer/" aria-current="true">DICOM</a></li>
+</ul>
+</nav>
+</div>
+<header class="site-header">
+<div class="site-header-inner">
+<a class="site-brand" href="/dicom-viewer/"><span class="site-brand-mark" aria-hidden="true">DCM</span><span class="site-brand-name">DICOM Viewer</span></a>
+<button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><svg class="menu-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="m1" d="M4 7h16"/><path class="m2" d="M4 12h16"/><path class="m3" d="M4 17h16"/></svg>Menü</button>
+<nav class="site-nav" id="site-nav" aria-label="Hauptnavigation">
+<a href="/dicom-viewer/">Viewer</a>
+<a href="/dicom-viewer/#beispiele">Beispieldateien</a>
+<a href="/dicom-viewer/radiologie-cd-oeffnen/">Radiologie-CD öffnen</a>
+<a href="/dicom-viewer/dicom-in-jpg/">DICOM in JPG</a>
+<a href="/dicom-viewer/dicom-viewer-mac/">Mac</a>
+<a href="/dicom-viewer/dicom-iphone/">iPhone</a>
+<a href="/dicom-viewer/mrt-bilder-verstehen/">MRT verstehen</a>
+<a href="/dicom-viewer/medizinische-datenformate/" aria-current="page">Datenformate</a>
+</nav>
+</div>
+</header>
+<aside class="trust-strip" aria-label="Wichtige Hinweise">
+<p><span class="trust-ok"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><a href="/dicom-viewer/datenschutz/#ihre-dateien">Ihre Datei bleibt in Ihrem Browser</a></span><span class="trust-warn">Nur zur Ansicht, nicht zur Diagnose. Kein Medizinprodukt.</span></p>
+</aside>
+<script src="/dicom-viewer/familie/familie.js?v=86b837b7"></script>
+<div class="page page-content">
+<main id="inhalt">
+<nav class="breadcrumb" aria-label="Brotkrumen"><ol><li><a href="/dicom-viewer/">DICOM Viewer</a></li><li><span aria-current="page">Medizinische Datenformate in der Praxis: DICOM, LDT, BDT, GDT</span></li></ol></nav>
+<header class="hero-article">
 <h1>Medizinische Datenformate in der Praxis: DICOM, LDT, BDT, GDT</h1>
 <p class="lead">In einer Arztpraxis laufen täglich Daten zwischen Praxissoftware, Labor, Geräten und Radiologie hin und her. Vier Formate stehen hier im Mittelpunkt, dazu kommt ein Vergleich mit HL7 v2, HL7 CDA und FHIR. Ein Überblick für Praxisteams, IT-Betreuer und Neugierige.</p>
-<p><a class="btn pri" href="/dicom-viewer/">DICOM Viewer öffnen →</a></p>
-<div class="content"><div class="xlink"><p><strong>Direkt ausprobieren:</strong> Dateien lokal im Browser öffnen, ohne Upload und ohne Installation.</p><div class="btns"><a class="btn pri" href="https://freimoser.github.io/ldt-bdt-viewer/">LDT &amp; BDT Viewer öffnen →</a><a class="btn pri" href="https://freimoser.github.io/gdt-viewer/">GDT Viewer öffnen →</a></div></div><h2>Der Überblick</h2>
-<table><thead><tr><th>Format</th><th>Wofür</th><th>Art der Datei</th><th>Passender Viewer</th></tr></thead><tbody>
+<p class="meta-line">Aktualisiert: 29. Oktober 2026</p>
+<p class="hero-action"><a class="btn btn-primary" href="/dicom-viewer/">DICOM Viewer öffnen</a></p>
+</header>
+<article class="prose"><div class="cta-box"><p><strong>Direkt ausprobieren</strong> Dateien lokal im Browser öffnen, ohne Upload und ohne Installation.</p><div class="btns"><a class="btn btn-primary" href="https://freimoser.github.io/ldt-bdt-viewer/">LDT &amp; BDT Viewer öffnen</a><a class="btn btn-secondary" href="https://freimoser.github.io/gdt-viewer/">GDT Viewer öffnen</a></div></div><h2>Der Überblick</h2>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th>Format</th><th>Wofür</th><th>Art der Datei</th><th>Passender Viewer</th></tr></thead><tbody>
 <tr><td><strong>DICOM</strong></td><td>Medizinische Bilder: Röntgen, CT, MRT, Ultraschall</td><td>Binärdatei mit Bild und Metadaten</td><td><a href="/dicom-viewer/">DICOM Viewer</a></td></tr>
 <tr><td><strong>LDT</strong></td><td>Laboraufträge und -befunde</td><td>Textdatei im xDT-Zeilenformat</td><td><a href="https://freimoser.github.io/ldt-bdt-viewer/">LDT &amp; BDT Viewer</a></td></tr>
 <tr><td><strong>BDT</strong></td><td>Behandlungsdaten, Praxisdaten-Export</td><td>Textdatei im xDT-Zeilenformat</td><td><a href="https://freimoser.github.io/ldt-bdt-viewer/">LDT &amp; BDT Viewer</a></td></tr>
 <tr><td><strong>GDT</strong></td><td>Anbindung von Medizingeräten</td><td>Textdatei im xDT-Zeilenformat</td><td><a href="https://freimoser.github.io/gdt-viewer/">GDT Viewer</a></td></tr>
-</tbody></table>
+</tbody></table></div>
 <h2>DICOM – der internationale Bildstandard</h2>
 <p>DICOM (Digital Imaging and Communications in Medicine) ist ein internationaler Standard, der nicht nur ein Dateiformat, sondern auch ein Netzwerkprotokoll beschreibt. Modalitäten wie CT oder MRT schicken ihre Bilder per DICOM an ein Bildarchiv (PACS); Patientinnen und Patienten erhalten sie auf CD oder per Download-Link. Eine DICOM-Datei enthält neben den Pixeldaten eine lange Liste von Angaben, die über Tag-Nummern wie <code>(0010,0010)</code> für den Patientennamen adressiert werden. Mehr dazu: <a href="/dicom-viewer/radiologie-cd-oeffnen/">Radiologie-CD öffnen</a> und <a href="/dicom-viewer/mrt-bilder-verstehen/">MRT-Bilder verstehen</a>.</p>
 <h2>xDT – die deutschen Praxisformate</h2>
@@ -59,24 +96,71 @@
 <li><strong>Datenschutz bei der Fehlersuche:</strong> Wer eine fehlerhafte Datei an den Support schickt, verschickt Gesundheitsdaten. Besser: lokal ansehen, Fehler eingrenzen, nur das Nötige weitergeben.</li></ul>
 <h2>HL7 v2, HL7 CDA und FHIR im Vergleich</h2>
 <p>Neben DICOM und den xDT-Formaten gibt es die HL7-Standardfamilie. Nach der Startseite von HL7 Deutschland gehören HL7 v2.x, CDA, V3 und FHIR dazu. Die Tabelle stellt drei Vertreter nebeneinander. Sie macht keine Aussage zur Nutzung in der Praxis, sondern zeigt nur, wie die Daten aufgebaut sind und wofür die zitierten Quellen das Format beschreiben.</p>
-<table><thead><tr><th>Format</th><th>Datenform</th><th>Gegenstand laut Quelle</th><th>Im Browser ansehen</th></tr></thead><tbody>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th>Format</th><th>Datenform</th><th>Gegenstand laut Quelle</th><th>Im Browser ansehen</th></tr></thead><tbody>
 <tr><td><strong>HL7 v2</strong></td><td>Textnachricht aus Segmenten; ein Segment wird per Pipe-Zeichen in Felder geteilt, ein Feld in Komponenten</td><td>Verwaltung, Aufträge und Ergebnisse im Krankenhaus</td><td><a href="https://freimoser.github.io/hl7v2-viewer/">HL7-v2-Nachricht in Segmente und Felder zerlegen</a></td></tr>
 <tr><td><strong>HL7 CDA</strong> (Clinical Document Architecture)</td><td>XML-Dokument; beim eArztbrief nach der KBV-Richtlinie PDF/A plus XML nach dem VHitG-Arztbrief-Leitfaden v1.50</td><td>Klinische Dokumente wie der Arztbrief, mit Kopf (Patient, Autor, Verwahrer) und Abschnitten</td><td><a href="https://freimoser.github.io/cda-viewer/">CDA-Arztbrief als lesbaren Brief anzeigen</a></td></tr>
 <tr><td><strong>FHIR</strong> (Fast Healthcare Interoperability Resources)</td><td>Ressourcen wie Patient, Observation oder Encounter als JSON oder XML, austauschbar über REST-Schnittstellen; mehrere Ressourcen lassen sich in einem Bundle bündeln</td><td>Gesundheitsdaten als einzelne Ressourcen; ein Bundle vom Typ document mit einer Composition als erster Ressource bildet ein Dokument ab</td><td><a href="https://freimoser.github.io/fhir-viewer/">FHIR-Ressource oder Bundle als Karte und Baum öffnen</a></td></tr>
-</tbody></table>
+</tbody></table></div>
 <p>Ein Unterschied liegt in der Form: HL7 v2 ist eine Folge von Textzeilen, CDA ein Dokument in XML, FHIR eine Sammlung einzelner Ressourcen. Alle drei Viewer lesen die Datei nur lokal im Browser und laden nichts hoch. Die Quellen, auf die sich die Angaben stützen, stehen bei den Viewern: <a href="https://freimoser.github.io/hl7v2-viewer/quellen/">Quellenliste zum HL7-v2-Viewer</a>, <a href="https://freimoser.github.io/cda-viewer/quellen/">Belege zum CDA-Viewer</a> und <a href="https://freimoser.github.io/fhir-viewer/quellen/">Fachquellen zum FHIR-Viewer</a>.</p>
 <p class="small">HL7® und FHIR® sind eingetragene Marken von Health Level Seven International. Dieses Werkzeug ist ein unabhängiges Projekt und wird von HL7 International weder bereitgestellt noch empfohlen.</p>
 <h2>Die passenden Werkzeuge</h2>
 <p>Alle vier Formate lassen sich mit kostenlosen Browser-Tools ansehen, ohne dass Daten Ihr Gerät verlassen: der <a href="/dicom-viewer/">DICOM Viewer</a> für Bilder, der <a href="https://freimoser.github.io/ldt-bdt-viewer/">LDT &amp; BDT Viewer</a> für Labor- und Behandlungsdaten und der <a href="https://freimoser.github.io/gdt-viewer/">GDT Viewer</a> für Gerätedaten. Eine Anleitung zum Öffnen finden Sie unter <a href="https://freimoser.github.io/ldt-bdt-viewer/xdt-gdt-ldt-bdt/">LDT, BDT und GDT im Überblick</a>.</p>
-<div class="mdr" role="note">⚠️ Nur zur Ansicht, nicht zur Diagnose. Kein Medizinprodukt. Die Tools ersetzen weder die Praxissoftware noch die ärztliche Beurteilung.</div><h2>Häufige Fragen</h2><details class="faq"><summary>Ist DICOM auch ein xDT-Format?</summary><p>Nein. DICOM ist ein internationaler Bildstandard mit binärem Dateiformat und eigenem Netzwerkprotokoll. xDT sind deutsche, textbasierte Austauschformate.</p></details><details class="faq"><summary>Welches Format nutzt das Labor?</summary><p>Für Laboraufträge und Laborbefunde dient das xDT-Format LDT.</p></details><details class="faq"><summary>Kann ich alle Formate mit einem Programm öffnen?</summary><p>Dafür gibt es spezialisierte Viewer: den DICOM Viewer für Bilder, den LDT &amp; BDT Viewer und den GDT Viewer. Alle laufen kostenlos im Browser.</p></details><details class="faq"><summary>Sind LDT, BDT und GDT veraltet?</summary><p>Diese Seite bewertet das nicht. Die xDT-Formate sind textbasierte Zeilenformate; FHIR beschreibt Daten dagegen als Ressourcen in JSON oder XML. Welches Format gebraucht wird, legt die jeweilige Schnittstelle fest.</p></details></div>
+<p class="notice notice-warn">Nur zur Ansicht, nicht zur Diagnose. Kein Medizinprodukt. Die Tools ersetzen weder die Praxissoftware noch die ärztliche Beurteilung.</p></article>
+<section class="faq" aria-labelledby="faq-h"><h2 id="faq-h">Häufige Fragen</h2>
+<details><summary>Ist DICOM auch ein xDT-Format?</summary><p>Nein. DICOM ist ein internationaler Bildstandard mit binärem Dateiformat und eigenem Netzwerkprotokoll. xDT sind deutsche, textbasierte Austauschformate.</p></details>
+<details><summary>Welches Format nutzt das Labor?</summary><p>Für Laboraufträge und Laborbefunde dient das xDT-Format LDT.</p></details>
+<details><summary>Kann ich alle Formate mit einem Programm öffnen?</summary><p>Dafür gibt es spezialisierte Viewer: den DICOM Viewer für Bilder, den LDT &amp; BDT Viewer und den GDT Viewer. Alle laufen kostenlos im Browser.</p></details>
+<details><summary>Sind LDT, BDT und GDT veraltet?</summary><p>Diese Seite bewertet das nicht. Die xDT-Formate sind textbasierte Zeilenformate; FHIR beschreibt Daten dagegen als Ressourcen in JSON oder XML. Welches Format gebraucht wird, legt die jeweilige Schnittstelle fest.</p></details></section>
+
 </main>
-<section class="about"><div class="wrap"><img src="/dicom-viewer/favicon.svg" alt="" width="44" height="44"><div><h2>Über den Entwickler</h2><p><strong>Thomas Freimoser</strong> entwickelt kostenlose, datensparsame Web-Tools für Praxen, Labore und Patientinnen und Patienten – alles läuft im Browser, nichts wird hochgeladen. München / Remote.</p><div class="btns"><a class="btn" href="https://freimoser.de/"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg> freimoser.de</a><a class="btn" href="https://www.linkedin.com/in/thomas-freimoser/" rel="noopener" target="_blank"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg> LinkedIn</a><a class="btn" href="https://freimoser.de/projekte/"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg> Alle Projekte</a></div></div></div></section>
-<footer><div class="wrap">
-<p><strong>Weitere kostenlose Praxis-Tools:</strong></p>
-<div class="cols"><a href="https://freimoser.github.io/gdt-viewer/">GDT Viewer</a><a href="https://freimoser.github.io/ldt-bdt-viewer/">LDT &amp; BDT Viewer</a><a href="https://freimoser.github.io/e-rechnung-klartext/">E-Rechnung Klartext</a><a href="https://freimoser.de/">Portfolio Thomas Freimoser</a></div>
-<p class="cols" style="margin-top:12px"><a href="https://freimoser.github.io/freimoser.de/impressum/">Impressum</a><a href="/dicom-viewer/datenschutz/">Datenschutz</a><span>Nur zur Ansicht, nicht zur Diagnose. Kein Medizinprodukt.</span></p>
-<p>Open-Source-Bausteine: <a href="https://github.com/cornerstonejs/dicomParser">dicomParser</a> (MIT, © Chris Hafey), <a href="https://github.com/cornerstonejs/codecs">codec-openjpeg und codec-charls</a> (MIT, © Chris Hafey) mit OpenJPEG (BSD-2) und CharLS (BSD-3), <a href="https://github.com/rii-mango/JPEGLosslessDecoderJS">jpeg-lossless-decoder-js</a> (MIT, © RII-UTHSCSA), JPEG-Decoder aus cornerstone3D (MIT) auf Basis von pdf.js (Apache-2.0, © Mozilla). <a href="https://github.com/freimoser/dicom-viewer/blob/main/THIRD-PARTY-LICENSES">Alle Lizenztexte</a>. Gebaut in München / Remote.</p>
-</div></footer>
+</div>
+<footer class="site-footer">
+<div class="site-footer-inner">
+<div class="site-footer-grid">
+<div><h2>Werkzeug</h2><ul>
+<li><a href="/dicom-viewer/">DICOM Viewer</a></li>
+<li><a href="/dicom-viewer/#beispiele">Beispieldateien</a></li>
+<li><a href="/dicom-viewer/dicom-in-jpg/">DICOM in JPG umwandeln</a></li>
+</ul></div>
+<div><h2>Anleitungen</h2><ul>
+<li><a href="/dicom-viewer/radiologie-cd-oeffnen/">Radiologie-CD öffnen</a></li>
+<li><a href="/dicom-viewer/dicom-viewer-mac/">DICOM am Mac</a></li>
+<li><a href="/dicom-viewer/dicom-iphone/">DICOM am iPhone</a></li>
+</ul></div>
+<div><h2>Wissen</h2><ul>
+<li><a href="/dicom-viewer/mrt-bilder-verstehen/">MRT-Bilder verstehen</a></li>
+<li><a href="/dicom-viewer/medizinische-datenformate/">Medizinische Datenformate</a></li>
+</ul></div>
+<div><h2>Über diese Website</h2><ul>
+<li><a href="/dicom-viewer/datenschutz/#ihre-dateien">Lokale Verarbeitung</a></li>
+<li><a href="https://freimoser.de/impressum/">Impressum</a></li>
+<li><a href="/dicom-viewer/datenschutz/">Datenschutz</a></li>
+</ul></div>
+<div><h2>Weitere kostenlose Tools</h2><ul>
+<li><a href="https://freimoser.github.io/gdt-viewer/">GDT Viewer</a></li>
+<li><a href="https://freimoser.github.io/ldt-bdt-viewer/">LDT &amp; BDT Viewer</a></li>
+<li><a href="https://freimoser.github.io/dicom-viewer/">DICOM Viewer</a></li>
+<li><a href="https://freimoser.github.io/hl7v2-viewer/">HL7 v2 Viewer</a></li>
+<li><a href="https://freimoser.github.io/fhir-viewer/">FHIR Viewer</a></li>
+<li><a href="https://freimoser.github.io/cda-viewer/">CDA Viewer</a></li>
+<li><a href="https://freimoser.github.io/pdf-schwaerzen/">PDF schwärzen</a></li>
+<li><a href="https://freimoser.github.io/e-rechnung-klartext/">E-Rechnung Klartext</a></li>
+<li><a href="https://freimoser.github.io/easy-photo-editor/">Easy Photo Editor</a></li>
+</ul></div>
+</div>
+<div class="site-footer-dev">
+<p><strong>Entwickelt von Thomas Freimoser</strong> Kostenlose Werkzeuge, die im Browser laufen und keine Dateien hochladen.</p>
+<ul>
+<li><a href="https://freimoser.de/">freimoser.de</a></li>
+<li><a href="https://freimoser.de/projekte/">Alle Projekte</a></li>
+<li><a href="https://www.linkedin.com/in/thomas-freimoser/">LinkedIn</a></li>
+<li><a href="https://github.com/freimoser/dicom-viewer">Quellcode auf GitHub</a></li>
+</ul>
+</div>
+<p class="site-footer-extra">Open-Source-Bausteine: <a href="https://github.com/cornerstonejs/dicomParser">dicomParser</a> (MIT, © Chris Hafey), <a href="https://github.com/cornerstonejs/codecs">codec-openjpeg und codec-charls</a> (MIT, © Chris Hafey) mit OpenJPEG (BSD-2) und CharLS (BSD-3), <a href="https://github.com/rii-mango/JPEGLosslessDecoderJS">jpeg-lossless-decoder-js</a> (MIT, © RII-UTHSCSA), JPEG-Decoder aus cornerstone3D (MIT) auf Basis von pdf.js (Apache-2.0, © Mozilla). <a href="https://github.com/freimoser/dicom-viewer/blob/main/THIRD-PARTY-LICENSES">Alle Lizenztexte</a></p>
+<p class="site-footer-note">Nur zur Ansicht, nicht zur Diagnose. Kein Medizinprodukt. Kein Upload.</p>
+</div>
+</footer>
 
 
 </body></html>

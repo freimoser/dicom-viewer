@@ -37,7 +37,7 @@
   const canvas = $('#view'), ctx = canvas.getContext('2d');
   const off = document.createElement('canvas'), offCtx = off.getContext('2d');
 
-  function msg(text, err) { const m = $('#msg'); m.textContent = text; m.className = 'msg' + (err ? ' err' : ''); m.hidden = !text; }
+  function msg(text, err) { const m = $('#msg'); m.textContent = text; m.className = 'notice' + (err ? ' notice-err' : ''); m.hidden = !text; }
   function str(ds, t) { try { const v = ds.string(t); return v == null ? '' : v.trim(); } catch (e) { return ''; } }
   function num(ds, t, d) { const v = parseFloat(str(ds, t).split('\\')[0]); return isFinite(v) ? v : d; }
   function us(ds, t, d) { try { const v = ds.uint16(t); return v == null ? d : v; } catch (e) { return d; } }
@@ -107,6 +107,7 @@
     $('#app').hidden = false;
     renderTree();
     if (!state.cur) selectSeries(state.series[0]);
+    $('#app').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
 
   // ---------- Pixel dekodieren ----------
@@ -247,6 +248,7 @@
   }
 
   // ---------- UI ----------
+  const PERSON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
   function renderTree() {
     const tree = $('#tree'); tree.innerHTML = '';
     const byPat = {};
@@ -254,7 +256,7 @@
     let pi = 0; const sp = $('#phiToggle').checked;
     for (const [pk, studies] of Object.entries(byPat)) { pi++;
       const pd = document.createElement('details'); pd.open = true;
-      pd.innerHTML = '<summary class="phi">👤 <span></span></summary>'; pd.querySelector('span').textContent = sp ? pk.split('|')[0] : 'Patient ' + pi + ' (Name ausgeblendet)';
+      pd.innerHTML = '<summary>' + PERSON + '<span></span></summary>'; pd.querySelector('span').textContent = sp ? pk.split('|')[0] : 'Patient ' + pi + ' (Name ausgeblendet)';
       for (const [sk, list] of Object.entries(studies)) {
         const sd = document.createElement('div'); sd.className = 'study';
         const h = document.createElement('div'); h.className = 'study-h'; h.textContent = sk.split('|')[1] + (list[0].date ? ' · ' + list[0].date : ''); sd.append(h);
@@ -361,13 +363,13 @@
 
   // ---------- Events ----------
   const drop = $('#drop');
-  ['dragenter', 'dragover'].forEach((e) => document.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave', 'drop'].forEach((e) => document.addEventListener(e, (ev) => { ev.preventDefault(); if (e === 'drop' || !ev.relatedTarget) drop.classList.remove('over'); }));
+  ['dragenter', 'dragover'].forEach((e) => document.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add('dragover'); }));
+  ['dragleave', 'drop'].forEach((e) => document.addEventListener(e, (ev) => { ev.preventDefault(); if (e === 'drop' || !ev.relatedTarget) drop.classList.remove('dragover'); }));
   document.addEventListener('drop', async (ev) => { const f = await fromDrop(ev.dataTransfer); if (f.length) loadFiles(f); });
   $('#fileIn').onchange = (e) => { loadFiles([...e.target.files]); e.target.value = ''; };
   $('#dirIn').onchange = (e) => { loadFiles([...e.target.files]); e.target.value = ''; };
   $('#slice').oninput = (e) => { state.idx = +e.target.value; show(); };
-  document.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { state.mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x === b)); });
+  document.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { state.mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
   $('#reset').onclick = () => { state.zoom = 1; state.px = state.py = 0; if (state.p && state.p.v) { state.wc = state.p.wc; state.ww = state.p.ww; } draw(); };
   $('#invert').onclick = () => { if (state.p && state.p.v) { state.p.mono1 = !state.p.mono1; draw(); } };
   $('#png').onclick = () => exportImg('image/png');
@@ -391,7 +393,7 @@
   canvas.addEventListener('pointerup', () => { drag = null; const r = state.tmpRect; state.tmpRect = null; if (r && Math.abs(r.x1 - r.x0) > 1 && Math.abs(r.y1 - r.y0) > 1) rects(state.cur.images[state.idx]).push(r); if (r) draw(); });
   $('#unredact').onclick = () => { if (state.cur) { state.cur.images[state.idx].redact = []; draw(); } };
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  document.addEventListener('keydown', (e) => { if (!state.cur || e.target.tagName === 'INPUT') return; const n = state.cur.images.length;
+  document.addEventListener('keydown', (e) => { if (!state.cur || /^(INPUT|SELECT)$/.test(e.target.tagName)) return; const n = state.cur.images.length;
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight') state.idx = Math.min(n - 1, state.idx + 1); else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') state.idx = Math.max(0, state.idx - 1); else return; e.preventDefault(); show(); });
   window.addEventListener('resize', () => draw());
   // ---------- Beispieldateien ----------
@@ -405,7 +407,6 @@
       const blob = await r.blob();
       state.series = []; state.cur = null; state.idx = 0; // nur das Beispiel zeigen, nicht mit früheren Dateien mischen
       await loadFiles([new File([blob], name)]);
-      if (state.cur) $('#app').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) { msg('Das Beispiel konnte nicht geladen werden (' + (e.message || e) + '). Bitte erneut versuchen.', true); }
     btn.disabled = false; btn.textContent = label;
   }

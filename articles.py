@@ -4,7 +4,7 @@ GDT_V = "https://freimoser.github.io/gdt-viewer/"
 CDA_V = "https://freimoser.github.io/cda-viewer/"
 FHIR_V = "https://freimoser.github.io/fhir-viewer/"
 HL7V2_V = "https://freimoser.github.io/hl7v2-viewer/"
-CTA = f'<div class="xlink"><p><strong>Direkt ausprobieren:</strong> Dateien lokal im Browser öffnen, ohne Upload und ohne Installation.</p><div class="btns"><a class="btn pri" href="{LDT_V}">LDT &amp; BDT Viewer öffnen →</a><a class="btn pri" href="{GDT_V}">GDT Viewer öffnen →</a></div></div>'
+CTA = f'<div class="cta-box"><p><strong>Direkt ausprobieren</strong> Dateien lokal im Browser öffnen, ohne Upload und ohne Installation.</p><div class="btns"><a class="btn btn-primary" href="{LDT_V}">LDT &amp; BDT Viewer öffnen</a><a class="btn btn-secondary" href="{GDT_V}">GDT Viewer öffnen</a></div></div>'
 def art_ld(h1, desc, url):
     return {"@context": "https://schema.org", "@type": "Article", "headline": h1, "description": desc, "inLanguage": "de-DE",
             "dateModified": LASTMOD_BY.get(url[len(BASE):], LASTMOD), "mainEntityOfPage": url, "author": {"@type": "Person", "name": "Thomas Freimoser", "url": "https://freimoser.de/", "sameAs": [LINKEDIN]}}
@@ -52,7 +52,7 @@ PAGES.append(("ldt-bdt-gdt-dateien-oeffnen/", page("ldt-bdt-gdt-dateien-oeffnen/
 <p>Wenn EKG oder Lungenfunktion keine Ergebnisse an die Praxissoftware zurückliefern, kann die GDT-Konfiguration die Ursache sein: falsches Austauschverzeichnis, abweichende Dateinamen oder Kürzel für Sender und Empfänger. Im <a href="{GDT_V}">GDT Viewer</a> erkennt man, ob die Anforderung (6302) überhaupt beim Gerät ankommt und was das Gerät zurückschreibt.</p>
 <h2>Und DICOM?</h2>
 <p>Bilder aus Röntgen, CT, MRT oder Ultraschall werden nicht als xDT, sondern als <strong>DICOM</strong> gespeichert. Dafür ist der <a href="{P}">DICOM Viewer</a> auf dieser Seite gedacht. Wie die Formate zusammenspielen, erklärt der Artikel <a href="{P}medizinische-datenformate/">Medizinische Datenformate in der Praxis</a>.</p>
-<div class="mdr" role="note">⚠️ Die verlinkten Viewer dienen der Ansicht und Fehlersuche. {MDR}</div>''',
+<p class="notice notice-warn">Die verlinkten Viewer dienen der Ansicht und Fehlersuche. {MDR}</p>''',
   [("Kann ich eine LDT-Datei in Excel öffnen?", "Nicht sinnvoll. Excel erkennt den Zeilenaufbau aus Länge, Feldkennung und Inhalt nicht. Ein spezieller Viewer übersetzt die Feldnummern in Klartext."),
    ("Werden meine Dateien hochgeladen?", "Nein. LDT & BDT Viewer und GDT Viewer lesen die Dateien lokal im Browser."),
    ("Warum sind die Umlaute kaputt?", "Die Datei ist vermutlich im DOS-Zeichensatz (Codepage 437) oder in ISO 8859-1 gespeichert. Ein xDT-Viewer berücksichtigt das automatisch bzw. anhand von Feld 9206."),
@@ -105,7 +105,7 @@ PAGES.append(("medizinische-datenformate/", page("medizinische-datenformate/", "
 <p class="small">HL7® und FHIR® sind eingetragene Marken von Health Level Seven International. Dieses Werkzeug ist ein unabhängiges Projekt und wird von HL7 International weder bereitgestellt noch empfohlen.</p>
 <h2>Die passenden Werkzeuge</h2>
 <p>Alle vier Formate lassen sich mit kostenlosen Browser-Tools ansehen, ohne dass Daten Ihr Gerät verlassen: der <a href="{P}">DICOM Viewer</a> für Bilder, der <a href="{LDT_V}">LDT &amp; BDT Viewer</a> für Labor- und Behandlungsdaten und der <a href="{GDT_V}">GDT Viewer</a> für Gerätedaten. Eine Anleitung zum Öffnen finden Sie unter <a href="https://freimoser.github.io/ldt-bdt-viewer/xdt-gdt-ldt-bdt/">LDT, BDT und GDT im Überblick</a>.</p>
-<div class="mdr" role="note">⚠️ {MDR} Die Tools ersetzen weder die Praxissoftware noch die ärztliche Beurteilung.</div>''',
+<p class="notice notice-warn">{MDR} Die Tools ersetzen weder die Praxissoftware noch die ärztliche Beurteilung.</p>''',
   [("Ist DICOM auch ein xDT-Format?", "Nein. DICOM ist ein internationaler Bildstandard mit binärem Dateiformat und eigenem Netzwerkprotokoll. xDT sind deutsche, textbasierte Austauschformate."),
    ("Welches Format nutzt das Labor?", "Für Laboraufträge und Laborbefunde dient das xDT-Format LDT."),
    ("Kann ich alle Formate mit einem Programm öffnen?", "Dafür gibt es spezialisierte Viewer: den DICOM Viewer für Bilder, den LDT & BDT Viewer und den GDT Viewer. Alle laufen kostenlos im Browser."),
@@ -118,7 +118,7 @@ d3 = "Laborbefund als LDT-Datei verstehen: Aufbau, wichtige Felder für Test, Er
 PAGES.append(("laborbefund-ldt-verstehen/", page("laborbefund-ldt-verstehen/", "Laborbefunde (LDT) verstehen – Felder, Werte, Kennzeichen",
   d3, t3,
   "Was steht eigentlich in einer LDT-Datei aus dem Labor, und wie wird daraus der Befund in der Praxissoftware? Eine Lesehilfe für Praxisteams, IT-Betreuer und alle, die bei einem Importfehler genauer hinschauen müssen.",
-  CTA + f'''<div class="card"><strong>Wichtig:</strong> Diese Seite erklärt das Dateiformat, nicht die medizinische Bedeutung einzelner Werte. Ob ein Laborwert behandlungsbedürftig ist, beurteilt die behandelnde Ärztin oder der behandelnde Arzt.</div>
+  CTA + f'''<div class="callout callout-warn"><strong>Wichtig:</strong> Diese Seite erklärt das Dateiformat, nicht die medizinische Bedeutung einzelner Werte. Ob ein Laborwert behandlungsbedürftig ist, beurteilt die behandelnde Ärztin oder der behandelnde Arzt.</div>
 <h2>Vom Röhrchen zur Datei</h2>
 <p>Wenn eine Praxis Blut ins Labor schickt, geht in der Regel ein Auftrag mit – elektronisch oder auf einem Anforderungsschein. Das Labor misst, prüft die Ergebnisse und erzeugt einen Befund. Damit die Werte nicht abgetippt werden müssen, wird der Befund als <strong>LDT-Datei</strong> (Labordatenträger) an die Praxis übermittelt. Die Praxissoftware liest die Datei ein und ordnet die Werte dem richtigen Patienten zu.</p>
 <h2>Der Grundaufbau</h2>
@@ -153,7 +153,7 @@ PAGES.append(("laborbefund-ldt-verstehen/", page("laborbefund-ldt-verstehen/", "
 <li><strong>Dezimaltrennzeichen:</strong> Komma oder Punkt – bei der Auswertung außerhalb der Praxissoftware führt das schnell zu falschen Zahlen.</li></ul>
 <h2>Selbst nachsehen – ohne Upload</h2>
 <p>Im <a href="{LDT_V}">LDT &amp; BDT Viewer</a> laden Sie eine LDT-Datei per Drag &amp; Drop. Der Viewer übersetzt Feldkennungen in Klartext, stellt die Ergebnisse tabellarisch mit Einheit und Referenzbereich dar und weist auf formale Fehler hin. Da die Datei nur lokal gelesen wird, eignet sich das auch für echte Befunde – etwa um vor einem Anruf beim Labor-Support zu sehen, welche Zeile das Problem verursacht. Hintergründe zu den anderen Formaten finden Sie unter <a href="{P}medizinische-datenformate/">DICOM, LDT, BDT und GDT im Vergleich</a>.</p>
-<div class="mdr" role="note">⚠️ {MDR} Laborwerte immer ärztlich beurteilen lassen.</div>''',
+<p class="notice notice-warn">{MDR} Laborwerte immer ärztlich beurteilen lassen.</p>''',
   [("Was bedeutet das H hinter einem Laborwert?", "H steht für einen Wert oberhalb des vom Labor angegebenen Referenzbereichs, L für einen Wert darunter. Über die medizinische Bedeutung sagt das allein nichts aus."),
    ("Warum unterscheiden sich Referenzbereiche zwischen Laboren?", "Sie hängen von Messmethode, Geräten und Referenzpopulation ab und werden deshalb vom jeweiligen Labor mitgeliefert."),
    ("Kann ich eine LDT-Datei selbst lesen?", "Ja, mit einem LDT-Viewer, der die Feldnummern in Klartext übersetzt. Der LDT & BDT Viewer läuft kostenlos und ohne Upload im Browser."),
@@ -164,14 +164,14 @@ PAGES.append(("laborbefund-ldt-verstehen/", page("laborbefund-ldt-verstehen/", "
 PAGES.append(("datenschutz/", page("datenschutz/", "Datenschutz – DICOM Viewer", "Datenschutzhinweise zum kostenlosen DICOM Viewer: keine Uploads, Hosting über GitHub Pages, optionale Reichweitenmessung nur nach Einwilligung.",
   "Datenschutz", "Kurz gesagt: Ihre medizinischen Dateien verlassen Ihr Gerät nicht. Hier stehen die Details.",
   f'''<h2>Verantwortlicher</h2>
-<p>Thomas Freimoser, München / Remote. Kontakt: <a href="mailto:kontakt@freimoser.de">kontakt@freimoser.de</a>. Vollständige Angaben im <a href="https://freimoser.github.io/freimoser.de/impressum/">Impressum</a>.</p>
-<h2>Ihre Dateien</h2>
+<p>Thomas Freimoser, München / Remote. Kontakt: <a href="mailto:kontakt@freimoser.de">kontakt@freimoser.de</a>. Vollständige Angaben im <a href="https://freimoser.de/impressum/">Impressum</a>.</p>
+<h2 id="ihre-dateien">Ihre Dateien</h2>
 <p>DICOM-Dateien, die Sie in den Viewer laden, werden ausschließlich lokal in Ihrem Browser verarbeitet. Es findet keine Übertragung an einen Server statt; es gibt keinen Server, der solche Daten empfangen könnte.</p>
 <h2>Hosting</h2>
 <p>Die Seite wird über GitHub Pages (GitHub Inc.) ausgeliefert. Beim Aufruf verarbeitet GitHub technisch notwendige Verbindungsdaten wie IP-Adresse, Zeitpunkt und angeforderte Datei, um die Seite bereitzustellen und abzusichern (Art. 6 Abs. 1 lit. f DSGVO). Details: <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>.</p>
 <h2>Analytics (Reichweitenmessung)</h2>
 <p>Zur Verbesserung des Angebots kann Google Analytics 4 (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland) eingesetzt werden – <strong>ausschließlich nach Ihrer ausdrücklichen Einwilligung</strong> über das Banner (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG). Vor der Einwilligung wird kein Google-Skript geladen und kein Cookie gesetzt. Nach Einwilligung werden pseudonyme Nutzungsdaten (aufgerufene Seiten, Gerät, Browser, ungefährer Standort auf Basis der gekürzten IP-Adresse) erfasst; Werbefunktionen bleiben deaktiviert. Inhalte Ihrer DICOM-Dateien werden nie erfasst. Eine Übermittlung in die USA ist möglich; Google ist nach dem EU-US Data Privacy Framework zertifiziert.</p>
-<p>Ihre Entscheidung wird nur lokal in Ihrem Browser (localStorage) gespeichert. Sie können sie jederzeit widerrufen: <button class="btn" type="button" onclick="if(window.dvConsentReset)dvConsentReset();else alert('Derzeit ist keine Reichweitenmessung aktiv.')">Einwilligung ändern</button></p>
+<p>Ihre Entscheidung wird nur lokal in Ihrem Browser (localStorage) gespeichert. Sie können sie jederzeit widerrufen. ''' + ('<button class="btn btn-ghost btn-sm" type="button" id="ccReset">Einwilligung ändern</button>' if GA_ID else "Derzeit ist keine Reichweitenmessung aktiv.") + f'''</p>
 <h2>Google Search Console und Bing Webmaster Tools</h2>
 <p>Die Seite enthält Bestätigungs-Meta-Tags für diese Dienste. Dabei werden keine Daten von Besucherinnen und Besuchern übertragen.</p>
 <h2>Ihre Rechte</h2>

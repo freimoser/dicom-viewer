@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Erzeugt alle statischen Seiten des DICOM Viewers. Aufruf: python3 build.py"""
-import json, os, html
+import base64, hashlib, html, json, os, re
 BASE = "https://freimoser.github.io/dicom-viewer/"
 P = "/dicom-viewer/"
 LASTMOD = "2026-10-17"
@@ -11,43 +11,145 @@ MDR = "Nur zur Ansicht, nicht zur Diagnose. Kein Medizinprodukt."
 NAV = [("", "Viewer"), ("#beispiele", "Beispieldateien"), ("radiologie-cd-oeffnen/", "Radiologie-CD öffnen"), ("dicom-in-jpg/", "DICOM in JPG"),
        ("dicom-viewer-mac/", "Mac"), ("dicom-iphone/", "iPhone"), ("mrt-bilder-verstehen/", "MRT verstehen"), ("medizinische-datenformate/", "Datenformate")]
 
+FAMILIE_VIEWER = "https://freimoser.github.io/"
+
+def schreibe(path, text):
+    """UTF-8 mit LF, damit der Build auf Windows und macOS dieselben Dateien ergibt."""
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+def lies(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+def asset(path):
+    """Adresse mit Prüfsumme, damit Browser nach einer Änderung nicht die alte Datei benutzen."""
+    with open(path, "rb") as f:
+        return f"{P}{path}?v={hashlib.sha256(f.read()).hexdigest()[:8]}"
+
+def familie(datei, **werte):
+    """Füllt eine Vorlage des gemeinsamen Designs (familie/, Kopie aus dem Paket viewer-familie)."""
+    t = lies(f"familie/{datei}").strip()
+    for k, v in werte.items():
+        t = t.replace("{{" + k + "}}", v)
+    offen = re.findall(r"\{\{\w+\}\}", t)
+    if offen:
+        raise SystemExit(f"{datei}: Platzhalter ohne Wert: {offen}")
+    return t
+
+ICONS = {
+    "ordner": '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    "datei": '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+    "fenster": '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+    "verschieben": '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+    "zoom": '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/>',
+    "blaettern": '<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>',
+    "schwaerzen": '<rect x="4" y="7" width="16" height="10" rx="1.5" fill="currentColor"/>',
+    "speichern": '<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>',
+}
+
+def icon(name):
+    return f'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS[name]}</svg>'
+
+GA_JS = '''(function(){var K="dv-consent",v=localStorage.getItem(K),b=document.getElementById("cc"),r=document.getElementById("ccReset");
+function load(){window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;
+gtag("consent","default",{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"granted"});
+gtag("js",new Date());gtag("config","GA_ID",{anonymize_ip:true});var s=document.createElement("script");s.async=1;s.src="https://www.googletagmanager.com/gtag/js?id=GA_ID";document.head.appendChild(s);}
+if(v==="yes")load();else if(v!=="no")b.hidden=false;
+document.getElementById("ccYes").onclick=function(){localStorage.setItem(K,"yes");b.hidden=true;load();};
+document.getElementById("ccNo").onclick=function(){localStorage.setItem(K,"no");b.hidden=true;};
+if(r)r.onclick=function(){localStorage.removeItem(K);b.hidden=false;};})();'''.replace("GA_ID", GA_ID)
+
 def ga_snippet():
     if not GA_ID:
         return ""
-    return f'''<div id="cc" class="cc" hidden><p>Darf ich mit Google Analytics anonym messen, welche Seiten genutzt werden? Ihre DICOM-Bilder werden dabei nie erfasst. <a href="{P}datenschutz/">Datenschutz</a></p><div class="btns"><button class="btn pri" type="button" id="ccYes">Zustimmen</button><button class="btn" type="button" id="ccNo">Ablehnen</button></div></div>
-<script>(function(){{var K="dv-consent",v=localStorage.getItem(K),b=document.getElementById("cc");
-function load(){{window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}window.gtag=gtag;
-gtag("consent","default",{{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"granted"}});
-gtag("js",new Date());gtag("config","{GA_ID}",{{anonymize_ip:true}});var s=document.createElement("script");s.async=1;s.src="https://www.googletagmanager.com/gtag/js?id={GA_ID}";document.head.appendChild(s);}}
-if(v==="yes")load();else if(v!=="no")b.hidden=false;
-document.getElementById("ccYes").onclick=function(){{localStorage.setItem(K,"yes");b.hidden=true;load();}};
-document.getElementById("ccNo").onclick=function(){{localStorage.setItem(K,"no");b.hidden=true;}};
-window.dvConsentReset=function(){{localStorage.removeItem(K);b.hidden=false;}};}})();</script>'''
+    return f'''<div id="cc" class="cc" hidden><p>Darf ich mit Google Analytics anonym messen, welche Seiten genutzt werden? Ihre DICOM-Bilder werden dabei nie erfasst. <a href="{P}datenschutz/">Datenschutz</a></p><div class="btns"><button class="btn btn-primary" type="button" id="ccYes">Zustimmen</button><button class="btn btn-ghost" type="button" id="ccNo">Ablehnen</button></div></div>
+<script>{GA_JS}</script>'''
 
-CROSS = '''<aside class="xlink"><h2>Auch für Praxis-Dateien: LDT, BDT und GDT</h2><p>Laborbefunde, Praxisdaten-Exporte und Gerätedaten liegen nicht als DICOM vor, sondern in den xDT-Formaten der KBV. Dafür gibt es zwei passende kostenlose Viewer – ebenfalls ohne Upload:</p><div class="btns"><a class="btn pri" href="https://freimoser.github.io/ldt-bdt-viewer/">LDT &amp; BDT Viewer öffnen →</a><a class="btn pri" href="https://freimoser.github.io/gdt-viewer/">GDT Viewer öffnen →</a><a class="btn" href="https://freimoser.github.io/pdf-schwaerzen/">PDF schwärzen (Befund, Arztbrief) →</a></div><p class="small">Hintergrund: <a href="https://freimoser.github.io/ldt-bdt-viewer/xdt-gdt-ldt-bdt/">LDT, BDT und GDT im Überblick</a> · <a href="https://freimoser.github.io/ldt-bdt-viewer/ldt-datei-beispiel/">Laborbefund (LDT) Zeile für Zeile</a> · <a href="/dicom-viewer/medizinische-datenformate/">DICOM, LDT, BDT, GDT im Vergleich</a></p></aside>'''
+def csp():
+    """Der Browser darf nur eigene Dateien laden und nirgendwohin senden. 'wasm-unsafe-eval' brauchen die Decoder für JPEG 2000 und JPEG-LS."""
+    script, connect, img = "'self' 'wasm-unsafe-eval'", "'self'", "'self' data: blob:"
+    if GA_ID:
+        script += " 'sha256-" + base64.b64encode(hashlib.sha256(GA_JS.encode()).digest()).decode() + "' https://www.googletagmanager.com"
+        connect += " https://*.google-analytics.com https://*.analytics.google.com"
+        img += " https://*.google-analytics.com"
+    return (f"default-src 'none'; script-src {script}; style-src 'self'; img-src {img}; connect-src {connect}; "
+            "manifest-src 'self'; base-uri 'none'; form-action 'none'")
 
-ABOUT = f'''<section class="about"><div class="wrap"><img src="/dicom-viewer/favicon.svg" alt="" width="44" height="44"><div><h2>Über den Entwickler</h2><p><strong>Thomas Freimoser</strong> entwickelt kostenlose, datensparsame Web-Tools für Praxen, Labore und Patientinnen und Patienten – alles läuft im Browser, nichts wird hochgeladen. München / Remote.</p><div class="btns"><a class="btn" href="https://freimoser.de/"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg> freimoser.de</a><a class="btn" href="{LINKEDIN}" rel="noopener" target="_blank"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg> LinkedIn</a><a class="btn" href="https://freimoser.de/projekte/"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg> Alle Projekte</a></div></div></div></section>'''
+CROSS = f'''<section class="related" aria-labelledby="cross-h"><h2 id="cross-h">Auch für Praxis-Dateien: LDT, BDT und GDT</h2>
+<p>Laborbefunde, Praxisdaten-Exporte und Gerätedaten liegen nicht als DICOM vor, sondern in den xDT-Formaten der KBV. Dafür gibt es zwei passende kostenlose Viewer, ebenfalls ohne Upload.</p>
+<div class="card-grid">
+<a class="card-link" href="{FAMILIE_VIEWER}ldt-bdt-viewer/"><span class="card-kicker">Laborbefunde, Praxisdaten</span><h3>LDT &amp; BDT Viewer</h3><p>Laborbefunde und Praxisdaten-Exporte lesen und prüfen.</p></a>
+<a class="card-link" href="{FAMILIE_VIEWER}gdt-viewer/"><span class="card-kicker">Gerätedaten</span><h3>GDT Viewer</h3><p>Dateien zwischen Praxissoftware und Messgerät lesen und prüfen.</p></a>
+<a class="card-link" href="{FAMILIE_VIEWER}pdf-schwaerzen/"><span class="card-kicker">Befund, Arztbrief</span><h3>PDF schwärzen</h3><p>Persönliche Angaben entfernen, bevor Sie ein Dokument weitergeben.</p></a>
+</div>
+<p class="small">Hintergrund: <a href="{FAMILIE_VIEWER}ldt-bdt-viewer/xdt-gdt-ldt-bdt/">LDT, BDT und GDT im Überblick</a> · <a href="{FAMILIE_VIEWER}ldt-bdt-viewer/ldt-datei-beispiel/">Laborbefund (LDT) Zeile für Zeile</a> · <a href="{P}medizinische-datenformate/">DICOM, LDT, BDT, GDT im Vergleich</a></p></section>'''
+
+FUSS = [
+    ("Werkzeug", [("", "DICOM Viewer"), ("#beispiele", "Beispieldateien"), ("dicom-in-jpg/", "DICOM in JPG umwandeln")]),
+    ("Anleitungen", [("radiologie-cd-oeffnen/", "Radiologie-CD öffnen"), ("dicom-viewer-mac/", "DICOM am Mac"), ("dicom-iphone/", "DICOM am iPhone")]),
+    ("Wissen", [("mrt-bilder-verstehen/", "MRT-Bilder verstehen"), ("medizinische-datenformate/", "Medizinische Datenformate")]),
+    ("Über diese Website", [("datenschutz/#ihre-dateien", "Lokale Verarbeitung"), ("https://freimoser.de/impressum/", "Impressum"), ("datenschutz/", "Datenschutz")]),
+]
+LIZENZEN = '''<p class="site-footer-extra">Open-Source-Bausteine: <a href="https://github.com/cornerstonejs/dicomParser">dicomParser</a> (MIT, © Chris Hafey), <a href="https://github.com/cornerstonejs/codecs">codec-openjpeg und codec-charls</a> (MIT, © Chris Hafey) mit OpenJPEG (BSD-2) und CharLS (BSD-3), <a href="https://github.com/rii-mango/JPEGLosslessDecoderJS">jpeg-lossless-decoder-js</a> (MIT, © RII-UTHSCSA), JPEG-Decoder aus cornerstone3D (MIT) auf Basis von pdf.js (Apache-2.0, © Mozilla). <a href="https://github.com/freimoser/dicom-viewer/blob/main/THIRD-PARTY-LICENSES">Alle Lizenztexte</a></p>'''
+
+def kopf(path):
+    nav = "\n".join(f'<a href="{P}{p}"{CUR_PAGE if p == path else ""}>{n}</a>' for p, n in NAV)
+    return familie("kopf.tpl", MAIN="inhalt", HOME=P, MARK="DCM", NAME="DICOM Viewer", NAV=nav,
+                   CUR_GDT="", CUR_LDT="", CUR_DICOM=' aria-current="true"', LOCAL=f"{P}datenschutz/#ihre-dateien",
+                   WARN=MDR, JS=asset("familie/familie.js"))
+CUR_PAGE = ' aria-current="page"'
+
+def fuss():
+    spalten = "\n".join(f"<div><h2>{name}</h2><ul>\n" + "\n".join(
+        f'<li><a href="{t if t.startswith("https://") else P + t}">{label}</a></li>' for t, label in links) + "\n</ul></div>" for name, links in FUSS)
+    return familie("fuss.tpl", SECTIONS=spalten, REPO="https://github.com/freimoser/dicom-viewer", EXTRA=LIZENZEN,
+                   NOTE=f"{MDR} Kein Upload.")
+
+MONATE = "Januar Februar März April Mai Juni Juli August September Oktober November Dezember".split()
+def datum(iso):
+    j, m, t = iso.split("-")
+    return f"{int(t)}. {MONATE[int(m) - 1]} {j}"
 
 def faq_ld(faqs):
     return {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faqs]}
 
 def faq_html(faqs):
-    return "<h2>Häufige Fragen</h2>" + "".join(f'<details class="faq"><summary>{html.escape(q)}</summary><p>{html.escape(a)}</p></details>' for q, a in faqs)
+    return ('<section class="faq" aria-labelledby="faq-h"><h2 id="faq-h">Häufige Fragen</h2>\n' + "\n".join(
+        f'<details><summary>{html.escape(q)}</summary><p>{html.escape(a)}</p></details>' for q, a in faqs) + "</section>") if faqs else ""
 
 def page(path, title, desc, h1, lead, body, faqs, extra_ld=None, tool=False):
     url = BASE + path
     lds = [faq_ld(faqs)] + ([extra_ld] if extra_ld else [])
     lds.append({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "DICOM Viewer", "item": BASE}] + ([{"@type": "ListItem", "position": 2, "name": h1, "item": url}] if path else [])})
-    nav = "".join(f'<a href="{P}{p}"{" aria-current=\"page\"" if p == path else ""}>{n}</a>' for p, n in NAV)
     ld = "\n".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in lds)
-    tool_html = (TOOL + samples_html()) if tool else f'<p><a class="btn pri" href="{P}">DICOM Viewer öffnen →</a></p>'
-    scripts = f'<script src="{P}vendor/dicomParser.min.js"></script><script src="{P}app.js"></script>' if tool else ""
+    body = re.sub(r"<table>.*?</table>", lambda m: f'<div class="table-wrap" tabindex="0">{m.group(0)}</div>', body, flags=re.S)
+    cross = CROSS if not path.startswith(("ldt-", "laborbefund", "medizinische", "datenschutz", "404")) else ""
+    if tool:
+        inhalt = f'''<div class="header">
+<h1>{h1}</h1>
+<p class="tagline">{lead}</p>
+</div>
+{TOOL}{samples_html()}
+<section class="section prose text-col">{body}</section>'''
+    else:
+        stand = "" if path.startswith(("datenschutz", "404")) else f'\n<p class="meta-line">Aktualisiert: {datum(LASTMOD_BY.get(path, LASTMOD))}</p>'
+        inhalt = f'''<nav class="breadcrumb" aria-label="Brotkrumen"><ol><li><a href="{P}">DICOM Viewer</a></li><li><span aria-current="page">{h1}</span></li></ol></nav>
+<header class="hero-article">
+<h1>{h1}</h1>
+<p class="lead">{lead}</p>{stand}
+<p class="hero-action"><a class="btn btn-primary" href="{P}">DICOM Viewer öffnen</a></p>
+</header>
+<article class="prose">{body}</article>'''
+    scripts = f'<script src="{P}vendor/dicomParser.min.js"></script>\n<script src="{asset("app.js")}"></script>' if tool else ""
     return f'''<!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-viewer="dicom">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{csp()}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(desc)}">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -58,29 +160,24 @@ def page(path, title, desc, h1, lead, body, faqs, extra_ld=None, tool=False):
 <meta property="og:title" content="{html.escape(title)}"><meta property="og:description" content="{html.escape(desc)}">
 <meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#0b1117">
+<meta name="theme-color" content="#0f1419">
 <link rel="icon" href="{P}favicon.svg" type="image/svg+xml"><link rel="icon" href="{P}favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="{P}apple-touch-icon.png">
-<link rel="stylesheet" href="{P}styles.css">
+<link rel="stylesheet" href="{asset("familie/familie.css")}">
+<link rel="stylesheet" href="{asset("styles.css")}">
 {ld}
 <meta name="author" content="Thomas Freimoser">
 </head>
 <body>
-<header class="top"><div class="wrap"><a class="brand" href="{P}"><img src="{P}favicon.svg" alt="" width="28" height="28">DICOM Viewer</a><button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Menü öffnen"><span></span></button><nav class="main" id="mainNav" aria-label="Hauptmenü">{nav}</nav></div></header><script>(function(){{var b=document.getElementById("menuBtn"),n=document.getElementById("mainNav");if(!b)return;function s(o){{n.classList.toggle("open",o);b.setAttribute("aria-expanded",o?"true":"false");b.setAttribute("aria-label",o?"Menü schließen":"Menü öffnen")}}b.onclick=function(e){{e.stopPropagation();s(!n.classList.contains("open"))}};n.addEventListener("click",function(e){{if(e.target.closest("a"))s(false)}});document.addEventListener("click",function(e){{if(n.classList.contains("open")&&!n.contains(e.target))s(false)}});document.addEventListener("keydown",function(e){{if(e.key==="Escape"&&n.classList.contains("open")){{s(false);b.focus()}}}})}})();</script>
-<main class="wrap">
-<div class="mdr" role="note">⚠️ {MDR} Ihre Dateien bleiben auf Ihrem Gerät – es gibt keinen Upload.</div>
-<h1>{h1}</h1>
-<p class="lead">{lead}</p>
-{tool_html}
-<div class="content">{body}{CROSS if not path.startswith(("ldt-","laborbefund","medizinische","datenschutz","404")) else ""}{faq_html(faqs) if faqs else ""}</div>
+{kopf(path)}
+<div class="page{"" if tool else " page-content"}">
+<main id="inhalt">
+{inhalt}
+{faq_html(faqs)}
+{cross}
 </main>
-{ABOUT}
-<footer><div class="wrap">
-<p><strong>Weitere kostenlose Praxis-Tools:</strong></p>
-<div class="cols"><a href="https://freimoser.github.io/gdt-viewer/">GDT Viewer</a><a href="https://freimoser.github.io/ldt-bdt-viewer/">LDT &amp; BDT Viewer</a><a href="https://freimoser.github.io/e-rechnung-klartext/">E-Rechnung Klartext</a><a href="https://freimoser.de/">Portfolio Thomas Freimoser</a></div>
-<p class="cols" style="margin-top:12px"><a href="https://freimoser.github.io/freimoser.de/impressum/">Impressum</a><a href="{P}datenschutz/">Datenschutz</a><span>{MDR}</span></p>
-<p>Open-Source-Bausteine: <a href="https://github.com/cornerstonejs/dicomParser">dicomParser</a> (MIT, © Chris Hafey), <a href="https://github.com/cornerstonejs/codecs">codec-openjpeg und codec-charls</a> (MIT, © Chris Hafey) mit OpenJPEG (BSD-2) und CharLS (BSD-3), <a href="https://github.com/rii-mango/JPEGLosslessDecoderJS">jpeg-lossless-decoder-js</a> (MIT, © RII-UTHSCSA), JPEG-Decoder aus cornerstone3D (MIT) auf Basis von pdf.js (Apache-2.0, © Mozilla). <a href="https://github.com/freimoser/dicom-viewer/blob/main/THIRD-PARTY-LICENSES">Alle Lizenztexte</a>. Gebaut in München / Remote.</p>
-</div></footer>
+</div>
+{fuss()}
 {scripts}
 {ga_snippet()}
 </body></html>
@@ -111,17 +208,17 @@ def samples_html():
         credit = ('<p class="small cr">Namensnennung: Jana Cavojska, <a href="https://doi.org/10.5281/zenodo.3829502" rel="noopener">DOI 10.5281/zenodo.3829502</a>, '
                   '<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>. Datei unverändert übernommen.</p>') if lic == "CC BY 4.0" else \
                  '<p class="small cr">Quelle: <a href="https://www.charruasoft.com/dicom-samples/" rel="noopener">CharruaSoft</a>, CC0 (gemeinfrei), synthetisch.</p>'
-        cards += (f'<article class="card sample"><div class="sh"><h3>{html.escape(title)}</h3><span class="badge">{mod}</span></div>'
+        cards += (f'<article class="card sample"><div class="sample-head"><h3>{html.escape(title)}</h3><span class="badge">{mod}</span></div>'
                   f'<p class="small meta">{dim} · {sz} · {lic}</p>'
                   f'<p class="see"><strong>Was man hier sieht:</strong> {text}</p>'
-                  f'<div class="btns"><button class="btn pri" type="button" data-sample="{f}">Beispiel laden</button>'
-                  f'<a class="btn" href="{P}samples/{f}" download>Datei laden</a></div>{credit}</article>')
+                  f'<div class="btns"><button class="btn btn-secondary btn-sm" type="button" data-sample="{f}">Beispiel laden</button>'
+                  f'<a class="btn btn-ghost btn-sm" href="{P}samples/{f}" download>Datei laden</a></div>{credit}</article>')
     return f"""
-<section class="samples" id="beispiele" aria-labelledby="bsp-h">
+<section class="section samples" id="beispiele" aria-labelledby="bsp-h">
 <h2 id="bsp-h">Beispieldateien zum Ausprobieren</h2>
 <p>Keine eigene Datei zur Hand? Mit „Beispiel laden“ öffnen Sie eine der Dateien unten direkt im Viewer. Mit „Datei laden“ speichern Sie sie, etwa um „Dateien wählen“ auszuprobieren. Alles läuft weiterhin nur in Ihrem Browser.</p>
-<div class="mdr" role="note">ℹ️ Synthetische bzw. anonymisierte Beispieldaten, nicht für klinische Zwecke. Das Katzen-CT steht unter CC BY 4.0 (Jana Cavojska, siehe Karte), alle übrigen sind CC0.</div>
-<div class="sgrid">{cards}</div>
+<p class="notice notice-info">Synthetische bzw. anonymisierte Beispieldaten, nicht für klinische Zwecke. Das Katzen-CT steht unter CC BY 4.0 (Jana Cavojska, siehe Karte), alle übrigen sind CC0.</p>
+<div class="sample-grid">{cards}</div>
 <h3>Weitere Beispieldaten zum Selbst-Ausprobieren</h3>
 <ul class="srcs">
 <li><a href="https://www.charruasoft.com/dicom-samples/" rel="noopener">CharruaSoft DICOM Samples</a>: synthetische Dateien in verschiedenen Formaten und Kompressionen (CC0).</li>
@@ -134,41 +231,58 @@ def samples_html():
 """
 
 
-TOOL = '''
-<section class="drop" id="drop" aria-label="Dateien laden">
-<p><strong>DICOM-Dateien oder den ganzen Ordner der CD hierher ziehen</strong></p>
-<div class="btns">
-<label class="btn pri">📁 Ordner / CD wählen<input type="file" id="dirIn" webkitdirectory directory multiple></label>
-<label class="btn">📄 Dateien wählen<input type="file" id="fileIn" multiple></label>
+TOOL = f'''
+<section class="dropzone" id="drop" aria-labelledby="drop-title">
+<div class="drop-icon" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 14v4a2 2 0 002 2h12a2 2 0 002-2v-4"/></svg></div>
+<h2 class="drop-title" id="drop-title">DICOM-Dateien oder den CD-Ordner hierher ziehen</h2>
+<p class="drop-sub">oder auswählen · .dcm, Dateien ohne Endung und DICOMDIR</p>
+<div class="drop-actions">
+<label class="btn btn-primary btn-lg file-btn">{icon("ordner")} Ordner / CD wählen<input class="sr-only" type="file" id="dirIn" webkitdirectory directory multiple></label>
+<label class="btn btn-ghost btn-lg file-btn">{icon("datei")} Dateien wählen<input class="sr-only" type="file" id="fileIn" multiple></label>
 </div>
-<p style="margin:10px 0 0"><a href="#beispiele">Keine Datei zur Hand? Beispieldateien ausprobieren ↓</a></p>
-<p style="color:var(--mu);font-size:.88rem;margin:10px 0 0">Erkennt DICOMDIR und Dateien ohne Endung. Unterstützt unkomprimierte Bilder, JPEG, JPEG Lossless, JPEG-LS, JPEG 2000 und RLE.</p>
+<p class="drop-note">Unterstützt unkomprimierte Bilder, JPEG, JPEG Lossless, JPEG-LS, JPEG 2000 und RLE.</p>
 </section>
-<div class="msg" id="msg" hidden></div>
-<section class="app" id="app" hidden>
+<div class="notice" id="msg" role="status" hidden></div>
+<div class="examples" role="group" aria-label="Beispieldateien">
+<span>Beispiel ausprobieren:</span>
+<button class="btn btn-ghost btn-sm" type="button" data-sample="TS-CT-ELE.dcm">CT Brustkorb</button>
+<button class="btn btn-ghost btn-sm" type="button" data-sample="MR-01_T1_s1_10.dcm">MRT Kopf</button>
+<button class="btn btn-ghost btn-sm" type="button" data-sample="DX-01.dcm">Röntgen</button>
+<a class="btn btn-ghost btn-sm" href="#beispiele">Alle Beispieldateien</a>
+</div>
+<section class="app" id="app" aria-label="Geöffnete Bilder" hidden>
 <aside class="side" id="tree" aria-label="Patienten, Studien und Serien"></aside>
-<div class="main">
-<div class="tools">
-<button class="btn on" data-mode="wl" type="button" title="Linke Maustaste ziehen: Helligkeit/Kontrast">◐ Fenster</button>
-<button class="btn" data-mode="pan" type="button">✋ Verschieben</button>
-<button class="btn" data-mode="zoom" type="button">🔍 Zoom</button>
-<button class="btn" data-mode="scroll" type="button">↕ Blättern</button>
+<div class="app-main">
+<div class="tools" role="toolbar" aria-label="Bildwerkzeuge">
+<button class="btn btn-ghost btn-sm on" data-mode="wl" type="button" aria-pressed="true" title="Linke Maustaste ziehen: Helligkeit/Kontrast">{icon("fenster")} Fenster</button>
+<button class="btn btn-ghost btn-sm" data-mode="pan" type="button" aria-pressed="false">{icon("verschieben")} Verschieben</button>
+<button class="btn btn-ghost btn-sm" data-mode="zoom" type="button" aria-pressed="false">{icon("zoom")} Zoom</button>
+<button class="btn btn-ghost btn-sm" data-mode="scroll" type="button" aria-pressed="false">{icon("blaettern")} Blättern</button>
+<button class="btn btn-ghost btn-sm" data-mode="redact" type="button" aria-pressed="false" title="Rechteck aufziehen, um eingebrannte Namen zu übermalen">{icon("schwaerzen")} Schwärzen</button>
 <select id="presets" aria-label="Fenster-Vorgaben"><option value="">Fenster-Vorgabe …</option><option value="40,400">Weichteil</option><option value="-600,1500">Lunge</option><option value="400,1800">Knochen</option><option value="40,80">Gehirn</option></select>
-<button class="btn" data-mode="redact" type="button" title="Rechteck aufziehen, um eingebrannte Namen zu übermalen">⬛ Schwärzen</button>
-<button class="btn" id="unredact" type="button">Schwärzung löschen</button>
-<button class="btn" id="invert" type="button">Invertieren</button>
-<button class="btn" id="reset" type="button">Zurücksetzen</button>
-<button class="btn pri" id="png" type="button">PNG ⬇</button>
-<button class="btn" id="jpg" type="button">JPG ⬇</button>
 </div>
 <div class="stage"><canvas id="view" aria-label="DICOM-Bild"></canvas><div class="ov" id="ovTL"></div><div class="ov" id="ovTR"></div><div class="ov" id="ovBL"></div><div class="ov" id="ovBR"><span id="wlLbl"></span>  <span id="zoomLbl"></span></div><div class="err" id="err" hidden></div></div>
 <div class="slicebar"><input type="range" id="slice" min="0" max="0" value="0" aria-label="Schicht"><span id="sliceLbl">–</span></div>
+<div class="tools">
+<button class="btn btn-ghost btn-sm" id="invert" type="button">Invertieren</button>
+<button class="btn btn-ghost btn-sm" id="unredact" type="button">Schwärzung löschen</button>
+<button class="btn btn-ghost btn-sm" id="reset" type="button">Ansicht zurücksetzen</button>
+<span class="tools-export"><button class="btn btn-primary btn-sm" id="png" type="button">{icon("speichern")} Als PNG speichern</button>
+<button class="btn btn-secondary btn-sm" id="jpg" type="button">{icon("speichern")} Als JPG speichern</button></span>
+</div>
 <div class="checks"><label><input type="checkbox" id="phiToggle"> Patientendaten anzeigen</label><label><input type="checkbox" id="phiExport" disabled> Name im Export einbrennen</label></div>
-<div class="mdr" style="margin:8px 0">⚠️ Vor dem Export: <strong>Bild auf eingebrannte Namen prüfen!</strong> Bei Ultraschall- und Röntgenaufnahmen kann der Name direkt im Pixelbild stehen. Mit „⬛ Schwärzen“ ein Rechteck darüber ziehen – die Schwärzung wird mit exportiert.</div>
-<p style="color:var(--mu);font-size:.88rem;margin:0">🔒 <strong>Anonymer Export:</strong> PNG und JPG enthalten standardmäßig nur das Bild – ohne Name, Geburtsdatum, ID oder DICOM-Metadaten. Achtung: Manche Geräte brennen Text direkt ins Bild; den prüfen Sie bitte vor dem Weitergeben selbst. Mausrad = Schichten, <kbd>Strg</kbd>+Mausrad = Zoom, mittlere Taste = Verschieben.</p>
-<div class="tagbox"><h3>DICOM-Tags</h3><input id="tagFilter" placeholder="Tags filtern, z. B. 0008 oder Modalität"><div class="tablewrap"><table><thead><tr><th>Tag</th><th>VR</th><th>Name</th><th>Wert</th></tr></thead><tbody id="tagBody"></tbody></table></div></div>
+<p class="notice notice-warn"><strong>Vor dem Export das Bild auf eingebrannte Namen prüfen.</strong> Bei Ultraschall- und Röntgenaufnahmen kann der Name direkt im Pixelbild stehen. Mit „Schwärzen“ ein Rechteck darüber ziehen; die Schwärzung wird mit exportiert.</p>
+<p class="muted small"><strong>Anonymer Export:</strong> PNG und JPG enthalten standardmäßig nur das Bild, ohne Name, Geburtsdatum, ID oder DICOM-Metadaten. Mausrad = Schichten, <kbd>Strg</kbd>+Mausrad = Zoom, mittlere Taste = Verschieben.</p>
+<div class="tagbox"><h3>DICOM-Tags</h3><input class="input" id="tagFilter" aria-label="Tags filtern" placeholder="Tags filtern, z. B. 0008 oder Modalität"><div class="tag-scroll" tabindex="0"><table><thead><tr><th>Tag</th><th>VR</th><th>Name</th><th>Wert</th></tr></thead><tbody id="tagBody"></tbody></table></div></div>
 </div>
 </section>
+<div class="privacy-box" role="note">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div>
+<p><strong>Ihre Bilder werden nur in Ihrem Browser gelesen und nicht hochgeladen.</strong> <a href="{P}datenschutz/#ihre-dateien">So funktioniert das</a></p>
+<p class="privacy-warn"><strong>{MDR}</strong> Die Beurteilung Ihrer Bilder gehört in ärztliche Hände.</p>
+</div>
+</div>
 '''
 
 APP_LD = {"@context": "https://schema.org", "@type": "WebApplication", "name": "DICOM Viewer", "url": BASE,
@@ -189,10 +303,10 @@ PAGES.append(("", page("", "DICOM Viewer kostenlos online – ohne Installation,
 <li><strong>Auswählen:</strong> Links erscheinen alle Patienten, Studien und Serien mit Vorschaubild. Ein Klick öffnet die Serie.</li>
 <li><strong>Ansehen:</strong> Mit dem Mausrad oder dem Schieberegler blättern Sie durch die Schichten. Linke Maustaste ziehen ändert Helligkeit und Kontrast (Fenster/Level), <kbd>Strg</kbd>+Mausrad zoomt.</li>
 <li><strong>Exportieren:</strong> Das aktuelle Bild lässt sich als PNG oder JPG speichern – standardmäßig ohne Patientendaten.</li></ol>
-<div class="grid3">
-<div class="card"><h3>🔒 Bleibt auf Ihrem Gerät</h3><p>Die Seite ist rein statisch. Ihre Bilder werden per JavaScript lokal gelesen und nie an einen Server geschickt. Sie können die Seite nach dem Laden sogar offline nutzen.</p></div>
-<div class="card"><h3>🕶️ Anonymer Export</h3><p>Exportierte Bilder enthalten nur Pixel – keinen Namen, kein Geburtsdatum, keine Metadaten. Ideal, um ein Bild an Familie, Trainer oder ein Forum weiterzugeben.</p></div>
-<div class="card"><h3>💿 CD-tauglich</h3><p>DICOMDIR wird erkannt, Dateien ohne Endung (z. B. <code>IM000001</code>) werden über die DICOM-Kennung „DICM“ gefunden.</p></div></div>
+<div class="card-grid">
+<div class="card"><h3>Bleibt auf Ihrem Gerät</h3><p>Die Seite ist rein statisch. Ihre Bilder werden per JavaScript lokal gelesen und nie an einen Server geschickt. Sie können die Seite nach dem Laden sogar offline nutzen.</p></div>
+<div class="card"><h3>Anonymer Export</h3><p>Exportierte Bilder enthalten nur Pixel – keinen Namen, kein Geburtsdatum, keine Metadaten. Ideal, um ein Bild an Familie, Trainer oder ein Forum weiterzugeben.</p></div>
+<div class="card"><h3>CD-tauglich</h3><p>DICOMDIR wird erkannt, Dateien ohne Endung (z. B. <code>IM000001</code>) werden über die DICOM-Kennung „DICM“ gefunden.</p></div></div>
 <h2>Welche Dateien werden unterstützt?</h2>
 <p>Unkomprimierte DICOM-Bilder (Implicit/Explicit VR Little Endian, Explicit VR Big Endian) in 8, 16 und 32 Bit, Graustufen und Farbe, auch Mehrbild-Dateien (Multiframe) wie Ultraschall-Clips. Dazu diese Kompressionen: JPEG Baseline und Extended (8/12 Bit), JPEG Lossless, JPEG-LS (verlustfrei und nahezu verlustfrei), JPEG 2000 (verlustfrei und verlustbehaftet) sowie RLE. Die nötigen Decoder werden erst nachgeladen, wenn ein solches Bild auftaucht – ebenfalls lokal, ohne dass Bilddaten Ihr Gerät verlassen. Bei Deflate, HTJ2K und Video-Formaten erscheint ein klarer Hinweis statt eines leeren Bildes.</p>
 <h2>Was der Viewer bewusst nicht kann</h2>
@@ -305,7 +419,7 @@ PAGES.append(("mrt-bilder-verstehen/", page("mrt-bilder-verstehen/", "MRT-Bilder
   "MRT-Bilder verstehen für Laien: Was bedeuten T1, T2, FLAIR, STIR und DWI? Welche Serie zeigt was, wie liest man Schnittebenen? Verständlich erklärt.",
   "MRT-Bilder verstehen: T1, T2 und Co.",
   "Auf Ihrer CD liegen zehn Serien mit kryptischen Namen wie „t2_tse_sag“ oder „t1_vibe_fs_tra_KM“? Hier steht, was diese Abkürzungen bedeuten – als Orientierung, nicht als Befund.",
-  '''<div class="card"><strong>Wichtig:</strong> Diese Seite erklärt Begriffe, sie ersetzt keinen Befund. Ob etwas auffällig ist, kann nur die Radiologin oder der Radiologe beurteilen, der alle Serien gemeinsam und mit Ihrer Vorgeschichte betrachtet.</div>
+  '''<div class="callout callout-warn"><strong>Wichtig:</strong> Diese Seite erklärt Begriffe, sie ersetzt keinen Befund. Ob etwas auffällig ist, kann nur die Radiologin oder der Radiologe beurteilen, der alle Serien gemeinsam und mit Ihrer Vorgeschichte betrachtet.</div>
 <h2>Die Seriennamen entschlüsseln</h2>
 <p>Ein Serienname setzt sich aus Wichtung, Sequenztyp, Zusätzen und Schnittebene zusammen. Beispiel <code>t2_tse_fs_sag</code>: T2-gewichtet, Turbo-Spin-Echo, mit Fettsättigung, sagittale Ebene.</p>
 <table><thead><tr><th>Kürzel</th><th>Bedeutung</th><th>Woran man es erkennt</th></tr></thead><tbody>
@@ -342,7 +456,7 @@ UMGEZOGEN = {"ldt-bdt-gdt-dateien-oeffnen/": "https://freimoser.github.io/ldt-bd
 PAGES = [(p, c) for p, c in PAGES if p not in UMGEZOGEN]
 for path, ziel in UMGEZOGEN.items():
     os.makedirs(path, exist_ok=True)
-    open(os.path.join(path, "index.html"), "w").write(f'''<!doctype html>
+    schreibe(os.path.join(path, "index.html"), f'''<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><title>Umgezogen: LDT & BDT Viewer</title>
 <meta http-equiv="refresh" content="0; url={ziel}"><link rel="canonical" href="{ziel}"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
 <body><p>Diese Seite ist umgezogen: <a href="{ziel}">{ziel}</a></p></body></html>
@@ -350,18 +464,18 @@ for path, ziel in UMGEZOGEN.items():
 
 for path, content in PAGES:
     os.makedirs(path or ".", exist_ok=True)
-    open(os.path.join(path, "index.html") if path else "index.html", "w").write(content)
+    schreibe(os.path.join(path, "index.html") if path else "index.html", content)
 
-open("404.html", "w").write(page("404/", "Seite nicht gefunden – DICOM Viewer", "Diese Seite gibt es nicht.", "Seite nicht gefunden",
+schreibe("404.html", page("404/", "Seite nicht gefunden – DICOM Viewer", "Diese Seite gibt es nicht.", "Seite nicht gefunden",
   "Die angeforderte Seite existiert nicht. Zum Viewer geht es hier entlang.", "", []).replace('<meta name="robots" content="index, follow, max-image-preview:large">', '<meta name="robots" content="noindex">').replace(f'<link rel="canonical" href="{BASE}404/">', ""))
 
 sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
 for path, _ in PAGES:
     sm.append(f"  <url><loc>{BASE}{path}</loc><lastmod>{LASTMOD_BY.get(path, LASTMOD)}</lastmod><priority>{'1.0' if not path else '0.8'}</priority></url>")
 sm.append("</urlset>")
-open("sitemap.xml", "w").write("\n".join(sm) + "\n")
+schreibe("sitemap.xml", "\n".join(sm) + "\n")
 
-open("llms.txt", "w").write(f"""# DICOM Viewer
+schreibe("llms.txt", f"""# DICOM Viewer
 
 > Kostenloser DICOM Viewer im Browser (deutsch). Öffnet Röntgen-, CT-, MRT- und Ultraschallbilder sowie komplette Radiologie-CDs (inkl. DICOMDIR) ohne Installation und ohne Upload. Anonymer Export als PNG/JPG. {MDR} Keine Mess- oder Befundfunktionen.
 
